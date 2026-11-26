@@ -149,6 +149,38 @@ it("preserves sync behaviour alongside a non-conflicting property binding", asyn
   assert.isTrue(input.disabled)
 })
 
+it("skips property setters only when the live value is Object.is-equal", async () => {
+  const node = root("<data-view></data-view>")
+  const view = node.querySelector("data-view")!
+  let value = NaN
+  let assignments = 0
+  Object.defineProperty(view, "value", {
+    get: () => value,
+    set: (next: number) => {
+      value = next
+      assignments++
+    },
+  })
+  const controller = track(Mosaic(node, {
+    state: { value: NaN },
+    actions: { change: (state, value: number) => ({ ...state, value }) },
+    elements: { "data-view": { property: ({ state }) => ({ value: state.value }) } },
+  }))
+  assert.equal(assignments, 0)
+  await controller.dispatch("change", NaN)
+  assert.equal(assignments, 0)
+
+  await controller.dispatch("change", 0)
+  assert.isTrue(Object.is(value, 0))
+  assert.equal(assignments, 1)
+  await controller.dispatch("change", 0)
+  assert.equal(assignments, 1)
+
+  await controller.dispatch("change", -0)
+  assert.isTrue(Object.is(value, -0))
+  assert.equal(assignments, 2)
+})
+
 it("uses exact attribute names, including case-sensitive SVG names", () => {
   const node = root('<svg></svg><button></button>')
   track(Mosaic(node, { elements: {
