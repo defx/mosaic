@@ -308,6 +308,28 @@ it("initialises and updates independent radio groups through separate state keys
   assert.deepEqual(payment.map((radio) => radio.checked), [true, false])
 })
 
+it("stops syncing a destroyed radio group and supports rebinding", async () => {
+  const node = root('<input type="radio" name="delivery" value="standard" checked><input type="radio" name="delivery" value="express">')
+  const [standard, express] = node.querySelectorAll<HTMLInputElement>('input[name="delivery"]')
+  const original = track(Mosaic(node, {
+    state: { delivery: "" },
+    elements: { 'input[name="delivery"]': { sync: "delivery" } },
+  }))
+  original.destroy()
+  await userEvent.click(express)
+  assert.equal(original.getState().delivery, "standard")
+  const replacement = track(Mosaic(node, {
+    state: { delivery: "" },
+    elements: { 'input[name="delivery"]': { sync: "delivery" } },
+  }))
+  assert.equal(replacement.getState().delivery, "express")
+  await userEvent.click(standard)
+  assert.equal(replacement.getState().delivery, "standard")
+  await userEvent.click(express)
+  assert.equal(replacement.getState().delivery, "express")
+  assert.equal(original.getState().delivery, "standard")
+})
+
 it.each(['<input type="file">', '<select multiple></select>', '<div></div>'])("rejects unsupported sync targets: %s", (html) => {
   const node = root(html)
   assert.throws(() => Mosaic(node, { state: { value: "" }, elements: { "*": { sync: "value" } } }), TypeError)
