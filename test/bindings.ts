@@ -34,6 +34,28 @@ it("initialises live properties using the rendering context without changing val
   assert.deepEqual(inputs.map((input) => input.getAttribute("value")), ["first default", "second default"])
 })
 
+it("updates checked and disabled properties together after state changes", async () => {
+  const node = root('<input type="checkbox">')
+  const controller = track(Mosaic(node, {
+    state: { checked: false, disabled: false },
+    actions: {
+      change: (state, properties: { checked: boolean; disabled: boolean }) => ({ ...state, ...properties }),
+    },
+    elements: { input: {
+      property: ({ state }) => ({ checked: state.checked, disabled: state.disabled }),
+    } },
+  }))
+  const input = node.querySelector("input")!
+
+  await controller.dispatch("change", { checked: true, disabled: true })
+  assert.isTrue(input.checked)
+  assert.isTrue(input.disabled)
+
+  await controller.dispatch("change", { checked: false, disabled: false })
+  assert.isFalse(input.checked)
+  assert.isFalse(input.disabled)
+})
+
 it("uses exact attribute names, including case-sensitive SVG names", () => {
   const node = root('<svg></svg><button></button>')
   track(Mosaic(node, { elements: {
