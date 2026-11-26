@@ -279,6 +279,35 @@ it("syncs only checked-radio change events before consumer change handlers", () 
   assert.deepEqual(observed, ["standard", "express"])
 })
 
+it("initialises and updates independent radio groups through separate state keys", async () => {
+  const node = root(
+    '<input type="radio" name="delivery" value="standard" checked><input type="radio" name="delivery" value="express">' +
+    '<input type="radio" name="payment" value="card"><input type="radio" name="payment" value="cash" checked>',
+  )
+  const delivery = [...node.querySelectorAll<HTMLInputElement>('input[name="delivery"]')]
+  const payment = [...node.querySelectorAll<HTMLInputElement>('input[name="payment"]')]
+  const controller = track(Mosaic(node, {
+    state: { delivery: "express", payment: "card" },
+    actions: { payByCard: (state) => ({ ...state, payment: "card" }) },
+    elements: {
+      'input[name="delivery"]': { sync: "delivery" },
+      'input[name="payment"]': { sync: "payment" },
+    },
+  }))
+  assert.deepEqual(controller.getState(), { delivery: "standard", payment: "cash" })
+  assert.deepEqual(delivery.map((radio) => radio.checked), [true, false])
+  assert.deepEqual(payment.map((radio) => radio.checked), [false, true])
+  await userEvent.click(delivery[1])
+  await nextFrame()
+  assert.deepEqual(controller.getState(), { delivery: "express", payment: "cash" })
+  assert.deepEqual(delivery.map((radio) => radio.checked), [false, true])
+  assert.deepEqual(payment.map((radio) => radio.checked), [false, true])
+  await controller.dispatch("payByCard")
+  assert.deepEqual(controller.getState(), { delivery: "express", payment: "card" })
+  assert.deepEqual(delivery.map((radio) => radio.checked), [false, true])
+  assert.deepEqual(payment.map((radio) => radio.checked), [true, false])
+})
+
 it.each(['<input type="file">', '<select multiple></select>', '<div></div>'])("rejects unsupported sync targets: %s", (html) => {
   const node = root(html)
   assert.throws(() => Mosaic(node, { state: { value: "" }, elements: { "*": { sync: "value" } } }), TypeError)
