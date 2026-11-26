@@ -330,6 +330,25 @@ it("stops syncing a destroyed radio group and supports rebinding", async () => {
   assert.equal(original.getState().delivery, "standard")
 })
 
+it("avoids redundant checked assignments when a radio selection is unchanged", async () => {
+  const node = root('<input type="radio" name="delivery" value="standard" checked><input type="radio" name="delivery" value="express">')
+  const radios = [...node.querySelectorAll<HTMLInputElement>('input[name="delivery"]')]
+  const setters = radios.map((radio) => vi.spyOn(radio, "checked", "set"))
+  const controller = track(Mosaic(node, {
+    state: { delivery: "standard" },
+    actions: { change: (state, delivery: string) => ({ ...state, delivery }) },
+    elements: { 'input[name="delivery"]': { sync: "delivery" } },
+  }))
+  for (const setter of setters) assert.equal(setter.mock.calls.length, 0)
+  await controller.dispatch("change", "standard")
+  for (const setter of setters) assert.equal(setter.mock.calls.length, 0)
+  await controller.dispatch("change", "express")
+  assert.deepEqual(radios.map((radio) => radio.checked), [false, true])
+  const assignments = setters.map((setter) => setter.mock.calls.length)
+  await controller.dispatch("change", "express")
+  assert.deepEqual(setters.map((setter) => setter.mock.calls.length), assignments)
+})
+
 it.each(['<input type="file">', '<select multiple></select>', '<div></div>'])("rejects unsupported sync targets: %s", (html) => {
   const node = root(html)
   assert.throws(() => Mosaic(node, { state: { value: "" }, elements: { "*": { sync: "value" } } }), TypeError)
