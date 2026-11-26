@@ -188,7 +188,19 @@ it("tracks simultaneous composition per control and removes composition listener
   assert.equal(second.value, "first draft")
 })
 
-it.each(['<input type="radio">', '<input type="file">', '<select multiple></select>', '<div></div>'])("rejects unsupported sync targets: %s", (html) => {
+it("initialises a radio group from its checked option rather than configured state or the first option", () => {
+  const node = root('<input type="radio" name="delivery" value="standard"><input type="radio" name="delivery" value="express" checked>')
+  const radios = [...node.querySelectorAll<HTMLInputElement>('input[name="delivery"]')]
+  const controller = track(Mosaic(node, {
+    state: { delivery: "standard" },
+    elements: { 'input[name="delivery"]': { sync: "delivery" } },
+  }))
+  assert.equal(controller.getState().delivery, "express")
+  assert.deepEqual(radios.map((radio) => radio.checked), [false, true])
+  assert.deepEqual(radios.map((radio) => radio.value), ["standard", "express"])
+})
+
+it.each(['<input type="file">', '<select multiple></select>', '<div></div>'])("rejects unsupported sync targets: %s", (html) => {
   const node = root(html)
   assert.throws(() => Mosaic(node, { state: { value: "" }, elements: { "*": { sync: "value" } } }), TypeError)
 })

@@ -44,7 +44,7 @@ export function initialise<
     const { sync } = binding
     if (sync === undefined) continue
     for (const target of binding.targets) {
-      const control = syncControl(target)
+      const control = syncControl(target, binding.targets)
       controls.set(target, control)
       const kind = initialisedKeys.get(sync)
       if (kind !== undefined && kind !== control.kind) {
@@ -54,6 +54,7 @@ export function initialise<
         state = { ...state, [sync]: control.read() }
         initialisedKeys.set(sync, control.kind)
       }
+      if (target.localName === "input" && (target as HTMLInputElement).type === "radio") continue
       const update = () => {
         const value = control.read()
         if (controller.getState()[sync] !== value) {
@@ -140,10 +141,23 @@ interface SyncControl {
   write(value: string | boolean): void
 }
 
-function syncControl(target: Element): SyncControl {
+function syncControl(target: Element, targets: Element[]): SyncControl {
   const name = target.localName
   const input = target as HTMLInputElement
   if (target.namespaceURI === "http://www.w3.org/1999/xhtml") {
+    if (name === "input" && input.type === "radio") {
+      const radios = targets.filter((target): target is HTMLInputElement =>
+        target.localName === "input" && (target as HTMLInputElement).type === "radio" &&
+        (target as HTMLInputElement).name === input.name)
+      return {
+        kind: "string",
+        read: () => radios.find((radio) => radio.checked)?.value ?? "",
+        write: (value) => {
+          const checked = input.value === value
+          if (input.checked !== checked) input.checked = checked
+        },
+      }
+    }
     if (name === "input" && input.type === "checkbox") {
       return {
         kind: "boolean",
@@ -166,5 +180,5 @@ function syncControl(target: Element): SyncControl {
       }
     }
   }
-  throw new TypeError("sync requires a checkbox, string-valued input, textarea, or single-select control")
+  throw new TypeError("sync requires a radio, checkbox, string-valued input, textarea, or single-select control")
 }
