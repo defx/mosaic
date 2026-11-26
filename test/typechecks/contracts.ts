@@ -97,6 +97,14 @@ Mosaic(document.createElement("div"), { state: { label: "" }, elements: {
       state.missing
       return { title: `${name}:${order}:${state.label}` }
     },
+    property: ({ state, element, index }) => {
+      const target: Element = element
+      const order: number = index
+      const value: string = state.label
+      // @ts-expect-error Property rendering contexts retain the state shape.
+      state.missing
+      return { value, tabIndex: order, disabled: false, model: { target } }
+    },
   },
 } })
 

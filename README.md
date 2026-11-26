@@ -102,6 +102,7 @@ element and `index` is its position in the captured collection for that binding.
 | `attribute` | Map of exact DOM attribute names to values | Sets or removes the returned attributes |
 | `text` | String, number, boolean, `null`, or `undefined` | Writes plain text content |
 | `class` | Map of class names to booleans | Toggles only returned class names |
+| `property` | Map of DOM property names to arbitrary JavaScript values | Assigns the returned properties directly |
 
 ```ts
 elements: {
@@ -109,11 +110,11 @@ elements: {
     attribute: ({ state }) => ({
       "aria-expanded": String(state.open),
       "data-status": state.status,
-      disabled: state.busy,
       tabindex: 0,
     }),
     text: ({ state }) => state.label,
     class: ({ state }) => ({ active: state.open }),
+    property: ({ state }) => ({ disabled: state.busy }),
   },
 }
 ```
@@ -130,6 +131,28 @@ including child elements. It writes text rather than parsing HTML.
 `class` preserves unrelated classes. Names omitted from later callback results
 also remain untouched; return `false` explicitly to remove a class. Nullish class
 or attribute maps leave the element unchanged.
+
+`property` writes DOM properties, not HTML attributes. For example,
+`property: ({ state }) => ({ value: state.query })` updates an input's live `.value`.
+It is strictly one-way: state supplies the initial and subsequent rendered values;
+DOM edits and input/change events do not update state. A later render restores the
+state-derived values.
+
+Nullish property maps do nothing, and omitted properties remain untouched.
+Explicit entries, including `null` and `undefined`, are assigned directly. Mosaic
+does not normalise, validate, or coerce property values. Native or custom property
+setters may coerce values, reflect attributes, or have other side effects. An
+assignment is skipped only when `Object.is` compares the live property value and
+the requested value as equal.
+
+For each matched element, rendering proceeds in this order:
+`attribute` → `text` → `class` → `property` → `sync`, regardless of configuration
+field order. Bindings targeting the same property can overwrite one another;
+for example, `property` and `sync` do not independently own `.value`. `sync` keeps
+its existing behaviour, including composition handling, and has the final write
+when it updates a managed property. Property ownership and avoiding conflicting
+writes remain application responsibilities; Mosaic does not detect or resolve
+conflicts.
 
 ## Events
 
