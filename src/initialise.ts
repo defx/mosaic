@@ -54,14 +54,17 @@ export function initialise<
         state = { ...state, [sync]: control.read() }
         initialisedKeys.set(sync, control.kind)
       }
-      if (target.localName === "input" && (target as HTMLInputElement).type === "radio") continue
       const update = () => {
         const value = control.read()
         if (controller.getState()[sync] !== value) {
           store.patch({ [sync]: value } as Partial<State>)
         }
       }
-      if (control.kind === "boolean") {
+      if (target.localName === "input" && (target as HTMLInputElement).type === "radio") {
+        listen(target, "change", () => {
+          if ((target as HTMLInputElement).checked) update()
+        })
+      } else if (control.kind === "boolean") {
         listen(target, "input", update)
         listen(target, "change", update)
       } else {
