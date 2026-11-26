@@ -1,5 +1,6 @@
 import { afterEach, assert, it } from "vitest"
 import { Mosaic, type Attributes, type Classes, type TextValue } from "../src/index.js"
+import { nextFrame } from "./helpers/browser.js"
 
 const controllers: { destroy(): void }[] = []
 const roots: Element[] = []
@@ -69,6 +70,31 @@ it("assigns numeric properties and preserves object-valued property references",
   const view = node.querySelector<HTMLElement & { model: typeof model }>("data-view")!
   assert.strictEqual(node.querySelector("progress")!.value, 0.5)
   assert.strictEqual(view.model, model)
+})
+
+it("keeps property bindings one-way and restores state values on the next render", async () => {
+  const node = root('<input id="query"><input id="enabled" type="checkbox">')
+  const controller = track(Mosaic(node, {
+    state: { query: "configured", enabled: true, status: "idle" },
+    actions: { refresh: (state) => ({ ...state, status: "refreshed" }) },
+    elements: {
+      "#query": { property: ({ state }) => ({ value: state.query }) },
+      "#enabled": { property: ({ state }) => ({ checked: state.enabled }) },
+    },
+  }))
+  const [input, checkbox] = node.querySelectorAll("input")
+  input.value = "edited in the DOM"
+  checkbox.checked = false
+  for (const control of [input, checkbox]) {
+    control.dispatchEvent(new Event("input", { bubbles: true }))
+    control.dispatchEvent(new Event("change", { bubbles: true }))
+  }
+  await nextFrame()
+  assert.deepEqual(controller.getState(), { query: "configured", enabled: true, status: "idle" })
+
+  await controller.dispatch("refresh")
+  assert.equal(input.value, "configured")
+  assert.isTrue(checkbox.checked)
 })
 
 it("uses exact attribute names, including case-sensitive SVG names", () => {
