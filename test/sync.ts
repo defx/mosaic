@@ -255,6 +255,30 @@ it("updates application state and rendered output when the user selects another 
   assert.deepEqual(radios.map((radio) => radio.checked), [false, true])
 })
 
+it("syncs only checked-radio change events before consumer change handlers", () => {
+  const node = root('<input type="radio" name="delivery" value="standard" checked><input type="radio" name="delivery" value="express">')
+  const [standard, express] = node.querySelectorAll<HTMLInputElement>('input[name="delivery"]')
+  const observed: string[] = []
+  const controller = track(Mosaic(node, {
+    state: { delivery: "standard" },
+    elements: {
+      input: { on: { change: ({ state, getState }) => {
+        assert.equal(state.delivery, getState().delivery)
+        observed.push(state.delivery)
+      } } },
+      'input[name="delivery"]': { sync: "delivery" },
+    },
+  }))
+  express.checked = true
+  express.dispatchEvent(new Event("input"))
+  assert.equal(controller.getState().delivery, "standard")
+  standard.dispatchEvent(new Event("change"))
+  assert.equal(controller.getState().delivery, "standard")
+  express.dispatchEvent(new Event("change"))
+  assert.equal(controller.getState().delivery, "express")
+  assert.deepEqual(observed, ["standard", "express"])
+})
+
 it.each(['<input type="file">', '<select multiple></select>', '<div></div>'])("rejects unsupported sync targets: %s", (html) => {
   const node = root(html)
   assert.throws(() => Mosaic(node, { state: { value: "" }, elements: { "*": { sync: "value" } } }), TypeError)
