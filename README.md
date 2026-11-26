@@ -195,10 +195,11 @@ from user input requires no action or event handler:
 
 ```ts
 const controller = Mosaic(root, {
-  state: { query: "", enabled: false },
+  state: { query: "", enabled: false, delivery: "" },
   elements: {
     "input.search": { sync: "query" },
     'input[type="checkbox"]': { sync: "enabled" },
+    'input[type="radio"][name="delivery"]': { sync: "delivery" },
   },
 });
 ```
@@ -206,18 +207,24 @@ const controller = Mosaic(root, {
 Typing updates `query`; checking or unchecking the checkbox updates `enabled`.
 String-valued inputs, textareas, and single-select controls use `.value` and require
 string state fields. Checkboxes use `.checked` and require boolean state fields.
-Checkbox `.value` and `.indeterminate` are left untouched. Radio buttons, file
-inputs, and multi-selects cause a mount error.
+Checkbox `.value` and `.indeterminate` are left untouched. Radio groups synchronise
+the selected input's `.value` with a string state field and use `.checked` to
+reflect the selection. Bind all radios in a same-name group together, using a
+separate binding and state key for each group. File inputs and multi-selects cause
+a mount error.
 
 At mount, the DOM wins over configured state. When controls share a key, the first
-bound control supplies its initial value and the rest mirror it. Binding order
+bound control supplies its initial value and the rest mirror it. For radio groups,
+the checked option supplies the initial value, or `""` if no option is checked.
+A state value that matches no radio option leaves the whole group unchecked. Binding order
 follows the `elements` object's entry order, then document order within each binding. Keys with
 no matching controls retain their configured state. Multiple checkboxes sharing a
 key mirror one boolean; they do not collect an array of selected values. Mixing
-checkbox and string-value controls on the same key causes a mount error.
+checkbox and string-value controls (including radios) on the same key causes a mount error.
 
-String controls update state on `input`; checkboxes update on both `input` and
-`change`. Sync runs before consumer handlers for those events. Actions can also
+Text inputs, textareas, and single-selects update state on `input`; checkboxes
+update on both `input` and `change`. Radios update only on `change`, and only when
+the event's radio is checked. Sync runs before consumer handlers for those events. Actions can also
 update control values or checked states on the next render. Equal values are left
 untouched to avoid redundant assignments and preserve cursor position.
 
@@ -240,7 +247,7 @@ see the current boolean.
 During IME composition, input events continue updating state, but Mosaic leaves
 the composing string control's value untouched. Other controls sharing the key can
 still update. On composition end, the final DOM value is committed and mirrored.
-Numeric coercion, array-valued checkbox groups, radio groups, and automatic
+Numeric coercion, array-valued checkbox groups, and automatic
 form-reset handling belong in consumer code.
 
 ## State, completion, and cleanup
