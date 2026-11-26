@@ -1,5 +1,5 @@
 import { afterEach, assert, it } from "vitest"
-import { Mosaic, type Attributes, type Classes, type TextValue } from "../src/index.js"
+import { Mosaic, type Attributes, type Classes, type Properties, type TextValue } from "../src/index.js"
 import { nextFrame } from "./helpers/browser.js"
 
 const controllers: { destroy(): void }[] = []
@@ -179,6 +179,33 @@ it("skips property setters only when the live value is Object.is-equal", async (
   await controller.dispatch("change", -0)
   assert.isTrue(Object.is(value, -0))
   assert.equal(assignments, 2)
+})
+
+it("preserves omitted properties and nullish maps but assigns explicit nullish values", async () => {
+  const node = root("<data-view></data-view>")
+  const model = { items: ["First"] }
+  const controller = track(Mosaic(node, {
+    state: { properties: { model, label: "ready" } as Properties | null | undefined },
+    actions: {
+      replace: (state, properties: Properties | null | undefined) => ({ ...state, properties }),
+    },
+    elements: { "data-view": { property: ({ state }) => state.properties } },
+  }))
+  const view = node.querySelector<HTMLElement & { model: unknown; label: unknown }>("data-view")!
+
+  await controller.dispatch("replace", { label: "updated" })
+  assert.strictEqual(view.model, model)
+  assert.strictEqual(view.label, "updated")
+
+  for (const properties of [null, undefined]) {
+    await controller.dispatch("replace", properties)
+    assert.strictEqual(view.model, model)
+    assert.strictEqual(view.label, "updated")
+  }
+
+  await controller.dispatch("replace", { model: null, label: undefined })
+  assert.isNull(view.model)
+  assert.isUndefined(view.label)
 })
 
 it("uses exact attribute names, including case-sensitive SVG names", () => {
