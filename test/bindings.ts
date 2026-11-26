@@ -97,6 +97,31 @@ it("keeps property bindings one-way and restores state values on the next render
   assert.isTrue(checkbox.checked)
 })
 
+it("combines property, attribute, text, and class bindings on the same element", async () => {
+  const node = root('<button class="layout"></button>')
+  const controller = track(Mosaic(node, {
+    state: { busy: false },
+    actions: { submit: (state) => ({ ...state, busy: true }) },
+    elements: { button: {
+      attribute: ({ state }) => ({ "aria-busy": String(state.busy) }),
+      text: ({ state }) => state.busy ? "Submitting" : "Submit",
+      class: ({ state }) => ({ busy: state.busy }),
+      property: ({ state }) => ({ disabled: state.busy }),
+    } },
+  }))
+  const button = node.querySelector("button")!
+  assert.isFalse(button.disabled)
+  assert.equal(button.getAttribute("aria-busy"), "false")
+  assert.equal(button.textContent, "Submit")
+  assert.equal(button.className, "layout")
+
+  await controller.dispatch("submit")
+  assert.isTrue(button.disabled)
+  assert.equal(button.getAttribute("aria-busy"), "true")
+  assert.equal(button.textContent, "Submitting")
+  assert.equal(button.className, "layout busy")
+})
+
 it("uses exact attribute names, including case-sensitive SVG names", () => {
   const node = root('<svg></svg><button></button>')
   track(Mosaic(node, { elements: {
