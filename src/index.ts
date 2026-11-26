@@ -9,6 +9,7 @@ export type {
   Attributes,
   AttributeValue,
   Classes,
+  Properties,
   TextValue,
   Controller,
   Dispatch,

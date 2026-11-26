@@ -26,6 +26,7 @@ export type AttributeValue = string | number | boolean | null | undefined
 export type Attributes = Record<string, AttributeValue>
 export type TextValue = string | number | boolean | null | undefined
 export type Classes = Record<string, boolean>
+export type Properties = Record<string, unknown>
 
 export type StringKey<State> = {
   [Key in keyof State]-?: State[Key] extends string ? Key : never
@@ -62,6 +63,7 @@ export interface ElementConfig<State extends object, Actions = {}> {
   attribute?: (context: RenderContext<State>) => Attributes | null | undefined
   text?: (context: RenderContext<State>) => TextValue
   class?: (context: RenderContext<State>) => Classes | null | undefined
+  property?: (context: RenderContext<State>) => Properties | null | undefined
   on?: EventBindings<State, Actions>
   sync?: SyncKey<State>
 }

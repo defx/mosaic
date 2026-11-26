@@ -1,4 +1,4 @@
-import type { Attributes, Classes, TextValue } from "./types.js"
+import type { Attributes, Classes, Properties, TextValue } from "./types.js"
 
 export function write(node: Element, attributes: Attributes | null | undefined) {
   for (const [name, value] of Object.entries(attributes ?? {})) {
@@ -19,5 +19,12 @@ export function writeText(node: Element, value: TextValue) {
 export function writeClasses(node: Element, classes: Classes | null | undefined) {
   for (const [name, enabled] of Object.entries(classes ?? {})) {
     node.classList.toggle(name, enabled)
+  }
+}
+
+export function writeProperties(node: Element, properties: Properties | null | undefined) {
+  const target = node as unknown as Record<string, unknown>
+  for (const [name, value] of Object.entries(properties ?? {})) {
+    if (!Object.is(target[name], value)) target[name] = value
   }
 }

@@ -19,6 +19,21 @@ afterEach(() => {
   roots.splice(0).forEach((node) => node.remove())
 })
 
+it("initialises live properties using the rendering context without changing value attributes", () => {
+  const node = root('<input value="first default"><input value="second default">')
+  track(Mosaic(node, {
+    state: { label: "configured" },
+    elements: { input: {
+      property: ({ state, element, index }) => ({
+        value: `${state.label}:${element.localName}:${index}`,
+      }),
+    } },
+  }))
+  const inputs = [...node.querySelectorAll("input")]
+  assert.deepEqual(inputs.map((input) => input.value), ["configured:input:0", "configured:input:1"])
+  assert.deepEqual(inputs.map((input) => input.getAttribute("value")), ["first default", "second default"])
+})
+
 it("uses exact attribute names, including case-sensitive SVG names", () => {
   const node = root('<svg></svg><button></button>')
   track(Mosaic(node, { elements: {

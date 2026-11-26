@@ -1,4 +1,4 @@
-import { write, writeClasses, writeText } from "./xo.js"
+import { write, writeClasses, writeProperties, writeText } from "./xo.js"
 import type { StateStore } from "./store.js"
 import type { ActionHandlers, EventContext, MosaicConfig } from "./types.js"
 
@@ -103,7 +103,7 @@ export function initialise<
   }
 
   store.initialise(state, (state) => {
-    for (const { targets, attribute, text, class: classes, sync } of elements) {
+    for (const { targets, attribute, text, class: classes, property, sync } of elements) {
       for (const [index, target] of targets.entries()) {
         if (store.isDestroyed()) return
         if (attribute) {
@@ -120,6 +120,11 @@ export function initialise<
           const value = classes({ state, element: target, index })
           if (store.isDestroyed()) return
           writeClasses(target, value)
+        }
+        if (property) {
+          const value = property({ state, element: target, index })
+          if (store.isDestroyed()) return
+          writeProperties(target, value)
         }
         if (sync !== undefined && !composing.has(target)) {
           controls.get(target)!.write(state[sync] as string | boolean)

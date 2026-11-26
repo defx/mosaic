@@ -127,13 +127,6 @@ Mosaic(document.createElement("div"), { state: { count: 0 }, elements: { input: 
   // @ts-expect-error Sync requires a string or boolean state key.
   sync: "count",
 } } })
-Mosaic(document.createElement("div"), { elements: {
-  input: {
-    // @ts-expect-error General property bindings are not part of the API.
-    property: () => ({ value: "invalid" }),
-  },
-} })
-
 
 const checkboxController = Mosaic(document.createElement("div"), {
   state: { enabled: false },
