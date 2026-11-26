@@ -349,6 +349,23 @@ it("avoids redundant checked assignments when a radio selection is unchanged", a
   assert.deepEqual(setters.map((setter) => setter.mock.calls.length), assignments)
 })
 
+it("rejects radio and checkbox controls sharing a state key and removes radio listeners", () => {
+  const node = root(
+    '<input type="radio" name="delivery" value="standard" checked><input type="radio" name="delivery" value="express">' +
+    '<input type="checkbox">',
+  )
+  const radio = node.querySelector<HTMLInputElement>('input[type="radio"]')!
+  const remove = vi.spyOn(radio, "removeEventListener")
+  assert.throws(() => Mosaic(node, {
+    state: { value: "" as string | boolean },
+    elements: {
+      'input[name="delivery"]': { sync: "value" },
+      'input[type="checkbox"]': { sync: "value" },
+    },
+  }), 'sync key "value" cannot mix checkbox and string controls')
+  assert.include(remove.mock.calls.map(([type]) => type), "change")
+})
+
 it.each(['<input type="file">', '<select multiple></select>', '<div></div>'])("rejects unsupported sync targets: %s", (html) => {
   const node = root(html)
   assert.throws(() => Mosaic(node, { state: { value: "" }, elements: { "*": { sync: "value" } } }), TypeError)
