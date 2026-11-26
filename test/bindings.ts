@@ -56,6 +56,21 @@ it("updates checked and disabled properties together after state changes", async
   assert.isFalse(input.disabled)
 })
 
+it("assigns numeric properties and preserves object-valued property references", () => {
+  const node = root('<progress max="1"></progress><data-view></data-view>')
+  const model = { items: ["First", "Second"] }
+  track(Mosaic(node, {
+    state: { progress: 0.5, model },
+    elements: {
+      progress: { property: ({ state }) => ({ value: state.progress }) },
+      "data-view": { property: ({ state }) => ({ model: state.model }) },
+    },
+  }))
+  const view = node.querySelector<HTMLElement & { model: typeof model }>("data-view")!
+  assert.strictEqual(node.querySelector("progress")!.value, 0.5)
+  assert.strictEqual(view.model, model)
+})
+
 it("uses exact attribute names, including case-sensitive SVG names", () => {
   const node = root('<svg></svg><button></button>')
   track(Mosaic(node, { elements: {
