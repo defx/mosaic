@@ -225,6 +225,19 @@ it("selects only the matching radio when application state changes", async () =>
   assert.deepEqual(radios.map((radio) => radio.value), ["standard", "express"])
 })
 
+it("unchecks every radio when application state has no matching option", async () => {
+  const node = root('<input type="radio" name="delivery" value="standard" checked><input type="radio" name="delivery" value="express">')
+  const radios = [...node.querySelectorAll<HTMLInputElement>('input[name="delivery"]')]
+  const controller = track(Mosaic(node, {
+    state: { delivery: "standard" },
+    actions: { change: (state, delivery: string) => ({ ...state, delivery }) },
+    elements: { 'input[name="delivery"]': { sync: "delivery" } },
+  }))
+  await controller.dispatch("change", "unavailable")
+  assert.equal(controller.getState().delivery, "unavailable")
+  assert.deepEqual(radios.map((radio) => radio.checked), [false, false])
+})
+
 it.each(['<input type="file">', '<select multiple></select>', '<div></div>'])("rejects unsupported sync targets: %s", (html) => {
   const node = root(html)
   assert.throws(() => Mosaic(node, { state: { value: "" }, elements: { "*": { sync: "value" } } }), TypeError)
