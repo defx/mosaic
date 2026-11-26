@@ -122,6 +122,33 @@ it("combines property, attribute, text, and class bindings on the same element",
   assert.equal(button.className, "layout busy")
 })
 
+it("preserves sync behaviour alongside a non-conflicting property binding", async () => {
+  const node = root('<input value="from markup">')
+  const controller = track(Mosaic(node, {
+    state: { query: "configured", busy: false },
+    actions: { submit: (state) => ({ ...state, query: "submitted", busy: true }) },
+    elements: { input: {
+      property: ({ state }) => ({ disabled: state.busy }),
+      sync: "query",
+    } },
+  }))
+  const input = node.querySelector("input")!
+  assert.equal(controller.getState().query, "from markup")
+  assert.equal(input.value, "from markup")
+  assert.isFalse(input.disabled)
+
+  input.value = "typed"
+  input.dispatchEvent(new Event("input", { bubbles: true }))
+  assert.equal(controller.getState().query, "typed")
+  await nextFrame()
+  assert.equal(input.value, "typed")
+  assert.isFalse(input.disabled)
+
+  await controller.dispatch("submit")
+  assert.equal(input.value, "submitted")
+  assert.isTrue(input.disabled)
+})
+
 it("uses exact attribute names, including case-sensitive SVG names", () => {
   const node = root('<svg></svg><button></button>')
   track(Mosaic(node, { elements: {
